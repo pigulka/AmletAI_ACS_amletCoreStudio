@@ -1,4 +1,4 @@
-ACS R0.23.1 — ARDUINO (Windows)
+ACS R0.23.2 — ARDUINO (Windows)
 
 Uruchom START_WINDOWS.bat.
 
@@ -76,6 +76,10 @@ R0.23.0 — mniej tokenów w pętli AI
 - Poprawki bez AI (0 tokenów) dla znanych błędów: brak LED_BUILTIN w ESP32 (rdzeń 2.x) i brak #include <Arduino.h> w plikach .cpp/.h. Pod błędem kompilacji pojawia się przycisk „Zastosuj poprawkę bez AI” (podgląd różnic i Twoje potwierdzenie przed zapisem). Pętla AI stosuje te poprawki sama przed wysłaniem czegokolwiek do modelu; w trybie „zatwierdzam” pokazuje je do zatwierdzenia.
 - Nowe ustawienie „Po błędzie kompilacji”: „Pytaj, zanim wyślesz błąd do AI” (domyślnie; pokazuje szacunek tokenów) albo „Wysyłaj do AI automatycznie”. Pierwsze wywołanie AI po starcie pętli nie pyta — o nie prosiłeś klikając „Uruchom pętlę”.
 - Jeśli poprawka bez AI naprawi kompilację, w trybie „zatwierdzam” ACS pyta, czy zadanie jest wykonane; w trybie automatycznym kończy pętlę, gdy zadanie wygląda na naprawcze (napraw/popraw/błąd/skompil), w przeciwnym razie przekazuje je do AI.
+
+R0.23.2 — wczytywanie całego szkicu: lista plików posortowana (główny .ino, pozostałe .ino, nagłówki, źródła, podfoldery),
+         rozmiary i podsumowanie (liczba .ino/.h/.cpp, KB), więcej rozszerzeń (.hh .hxx .inc .tpp .ipp .cxx),
+         kontekst AI: pliki z błędami kompilacji idą pierwsze, limit 20 plików, informacja o pominiętych plikach
 
 R0.23.1 — plik „Tylko do odczytu”: wyjaśnienie i zdjęcie atrybutu jednym przyciskiem
 - Gdy zapis się nie uda, bo plik ma atrybut „Tylko do odczytu” (częste przy przykładach skopiowanych z Arduino IDE), ACS pokazuje komunikat z wyjaśnieniem przyczyny i przycisk „Zdejmij atrybut i spróbuj ponownie”. Atrybut jest zdejmowany tylko z tego jednego pliku (jak attrib -R), tylko po kliknięciu; treść pliku się nie zmienia, a kopia zapasowa powstaje jak zawsze.

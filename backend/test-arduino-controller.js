@@ -38,7 +38,7 @@ test('odczyt i lista plików; blokada ścieżek spoza szkicu',()=>{
   const {dir}=tmpSketch('Blink',{'util.h':'#pragma once\n','src/a.cpp':'int a;\n','notes.txt':'x'});
   const c=makeController({execFile:fakeExec({})});
   const list=c.listFiles(dir);
-  assert.deepEqual(list.files.map(f=>f.path),['Blink.ino','src/a.cpp','util.h']);
+  assert.deepEqual(list.files.map(f=>f.path),['Blink.ino','util.h','src/a.cpp']);
   assert.equal(c.readFile(dir,'util.h').content,'#pragma once\n');
   for(const bad of ['../x.ino','/etc/passwd.ino','a/../../b.ino','.acs-backup/x.ino','notes.txt','x.exe'])
     assert.throws(()=>c.readFile(dir,bad),e=>['INVALID_PATH','EXT_NOT_ALLOWED'].includes(e.errorCode),bad);
@@ -238,4 +238,15 @@ test('odblokowanie: gdy się nie da — czytelny błąd z instrukcją',()=>{
   const stuck={...fs,accessSync(f,m){if(String(f)===file&&m===fs.constants.W_OK)throw Object.assign(new Error('EPERM'),{code:'EPERM'});return fs.accessSync(f,m);},chmodSync(){}};
   const c=makeController({execFile:fakeExec({}),fs:stuck});
   assert.throws(()=>c.unlockFile(dir,'Blink.ino'),e=>e.errorCode==='UNLOCK_FAILED'&&/attrib -R/.test(e.message));
+});
+
+test('listFiles: .h/.cpp/podfoldery, sortowanie i metadane',()=>{
+  const {dir}=tmpSketch('Demo',{'b.cpp':'int b;','a.h':'#pragma once','util.hpp':'//','extra.ino':'//','src/x.cxx':'//','src/drv/y.h':'//','notes.txt':'x'});
+  const d=makeController({execFile:fakeExec({})}).listFiles(dir);
+  const names=d.files.map(f=>f.path);
+  assert.equal(names[0],'Demo.ino');
+  assert.ok(names.indexOf('extra.ino')<names.indexOf('a.h')&&names.indexOf('a.h')<names.indexOf('b.cpp'));
+  assert.ok(names.includes('src/x.cxx')&&names.includes('src/drv/y.h'));
+  assert.ok(!names.includes('notes.txt'));
+  assert.ok(d.totalBytes>0&&d.truncated===false);
 });

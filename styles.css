@@ -1304,3 +1304,7 @@ body .top-header .header-title{white-space:normal;overflow:visible;line-height:1
 .acs-ard-hint{margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.08);color:#f3e2b8;font-size:var(--fs-sm);line-height:1.5;animation:acsFadeUp .25s var(--ease) both}
 .acs-ard-lock{margin:10px 0;padding:12px 14px;border-radius:12px;border:1px solid rgba(245,158,11,.5);background:rgba(245,158,11,.09);color:#f3e2b8;animation:acsFadeUp .25s var(--ease) both}
 .acs-ard-lock p{margin:6px 0 10px;font-size:var(--fs-sm);line-height:1.55;color:#e8dcc0}
+
+/* R0.23.2 — lista plików szkicu: rozmiary */
+body .acs-ard-file{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+body .acs-ard-fsize{flex:none;color:var(--text-muted);font-size:11px;font-family:inherit}

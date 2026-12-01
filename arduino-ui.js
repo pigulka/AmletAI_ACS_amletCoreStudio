@@ -1,4 +1,4 @@
-/* ACS R0.23.1 — panel Arduino (arduino-cli). Połączenia wyłącznie z lokalnym backendem ACS.
+/* ACS R0.23.2 — panel Arduino (arduino-cli). Połączenia wyłącznie z lokalnym backendem ACS.
  * Zapis plików zawsze po jawnym porównaniu zmian i potwierdzeniu użytkownika.
  * Cała treść wstawiana do DOM przez textContent (bez innerHTML).
  */
@@ -10,7 +10,7 @@
   ['Arduino Uno','arduino:avr:uno'],['Arduino Nano','arduino:avr:nano'],['Arduino Mega 2560','arduino:avr:mega'],
   ['Raspberry Pi Pico (rdzeń Earle Philhower)','rp2040:rp2040:rpipico'],['Raspberry Pi Pico W (rdzeń Earle Philhower)','rp2040:rp2040:rpipicow']];
  const el=id=>document.getElementById(id);
- let token='',polling=null,sketch=null,files=[],current=null,compared=null;
+ let token='',polling=null,sketch=null,files=[],current=null,compared=null,sketchMeta={totalBytes:0,truncated:false};
  // current = {path,content,hash,isNew}; compared = {added,removed} po udanym porównaniu
 
  function h(tag,props,...kids){const n=document.createElement(tag);Object.assign(n,props||{});kids.flat().forEach(k=>n.append(k));return n;}
@@ -227,18 +227,25 @@
   const dir=folder();if(!dir){info('Wklej pełną ścieżkę folderu szkicu.');return;}
   try{
    const d=await api('files',{folder:dir});
-   sketch=d.sketch;files=d.files;store(LS_FOLDER,dir);
-   renderFiles();updateStrip();collapseSetup();info('Szkic „'+sketch+'”: '+files.length+' plików. Wybierz plik, aby go otworzyć.');
+   sketch=d.sketch;files=d.files;sketchMeta={totalBytes:d.totalBytes||0,truncated:!!d.truncated};store(LS_FOLDER,dir);
+   renderFiles();updateStrip();collapseSetup();info(summary()+' Wybierz plik, aby go otworzyć.');
    const main=files.find(f=>f.path===sketch+'.ino');if(main)await openFile(main.path);
   }catch(e){sketch=null;files=[];renderFiles();info('Nie wczytano: '+e.message);}
  }
  async function refreshFiles(){
-  const d=await api('files',{folder:folder()});sketch=d.sketch;files=d.files;renderFiles();return d;
+  const d=await api('files',{folder:folder()});sketch=d.sketch;files=d.files;sketchMeta={totalBytes:d.totalBytes||0,truncated:!!d.truncated};renderFiles();return d;
  }
  async function reopenCurrent(){if(current&&!current.isNew&&files.some(f=>f.path===current.path))await openFile(current.path);}
+ function kb(n){return n<1024?n+' B':(n/1024).toFixed(1)+' KB';}
+ function summary(){
+  const c=ext=>files.filter(f=>ext.test(f.path)).length;
+  const parts=[c(/\.ino$/i)+' .ino',c(/\.(h|hpp|hh|hxx|inc|tpp|ipp)$/i)+' nagłówków',c(/\.(c|cc|cpp|cxx)$/i)+' źródeł'];
+  return 'Szkic „'+sketch+'”: '+files.length+' plików ('+parts.join(', ')+', '+kb(sketchMeta.totalBytes)+').'+(sketchMeta.truncated?' Lista została ucięta (limit plików).':'');
+ }
  function renderFiles(){
   const box=el('acsArdFiles');box.replaceChildren();
-  files.forEach(f=>box.append(h('button',{type:'button',className:'acs-ard-file'+(current&&current.path===f.path?' active':''),textContent:f.path,title:f.size+' B',onclick:()=>openFile(f.path)})));
+  if(files.length)box.append(h('div',{className:'acs-ws-status',textContent:files.length+' plików · '+kb(sketchMeta.totalBytes)+(sketchMeta.truncated?' · lista ucięta':'')}));
+  files.forEach(f=>box.append(h('button',{type:'button',className:'acs-ard-file'+(current&&current.path===f.path?' active':''),title:f.path+' · '+kb(f.size),onclick:()=>openFile(f.path)},[h('span',{textContent:f.path}),h('small',{className:'acs-ard-fsize',textContent:kb(f.size)})])));
  }
  function resetProposal(){compared=null;el('acsArdDiff').hidden=true;el('acsArdDiff').replaceChildren();el('acsArdApply').disabled=true;}
  async function openFile(rel){
@@ -255,7 +262,7 @@
  function newFile(){
   const name=el('acsArdNewName').value.trim();
   if(!sketch){info('Najpierw wczytaj szkic.');return;}
-  if(!/^[\w][\w .-]*\.(ino|h|hpp|c|cc|cpp)$/i.test(name)||name.includes('..')){info('Nazwa pliku: litery/cyfry/_ i rozszerzenie .ino .h .hpp .c .cc .cpp');return;}
+  if(!/^[\w][\w .-]*\.(ino|h|hpp|hh|hxx|inc|tpp|ipp|c|cc|cpp|cxx)$/i.test(name)||name.includes('..')){info('Nazwa pliku: litery/cyfry/_ i rozszerzenie .ino .h .hpp .hh .hxx .inc .tpp .ipp .c .cc .cpp .cxx');return;}
   current={path:name,content:'',hash:'',isNew:true};
   showCurrent();resetProposal();renderFiles();el('acsArdNewName').value='';
   info('Nowy plik '+name+': wklej propozycję, porównaj i zastosuj.');

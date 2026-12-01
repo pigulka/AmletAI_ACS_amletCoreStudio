@@ -1,4 +1,4 @@
-/* ACS R0.23.1 — kontroler Arduino (arduino-cli).
+/* ACS R0.23.2 — kontroler Arduino (arduino-cli).
  * Etap 1: odczyt szkicu, zapis plików po zatwierdzeniu (z kopią zapasową),
  * wykrywanie płytek i kompilacja. Bez wgrywania na płytkę.
  * Backend nasłuchuje wyłącznie na 127.0.0.1; procesy startują tylko na żądanie użytkownika.
@@ -14,7 +14,7 @@ const MAX_TASK_MS=10*60*1000;
 const MAX_FILE_BYTES=512*1024;
 const MAX_LIST=400;
 const MAX_DEPTH=3;
-const CODE_EXT=/\.(ino|h|hpp|c|cc|cpp)$/i;
+const CODE_EXT=/\.(ino|h|hpp|hh|hxx|inc|tpp|ipp|c|cc|cpp|cxx)$/i;
 const FQBN=/^[A-Za-z0-9][A-Za-z0-9_.-]*:[A-Za-z0-9][A-Za-z0-9_.-]*:[A-Za-z0-9][A-Za-z0-9_.-]*(?::[A-Za-z0-9_.=,-]+)?$/;
 const PORT=/^(?:COM[0-9]{1,3}|\/dev\/[A-Za-z0-9._\/-]{1,60})$/;
 const BAUDS=[300,1200,2400,4800,9600,19200,38400,57600,74880,115200,230400,250000,460800,921600];
@@ -146,7 +146,7 @@ function makeController(options={}){
     const clean=String(rel||'').replace(/\\/g,'/');
     if(!clean||clean.includes('\0')||path.isAbsolute(clean)||clean.split('/').some(p=>!p||p==='.'||p==='..'||p.startsWith('.')))
       throw fail(400,'INVALID_PATH','Niedozwolona ścieżka pliku.');
-    if(!CODE_EXT.test(clean))throw fail(400,'EXT_NOT_ALLOWED','Dozwolone rozszerzenia: .ino .h .hpp .c .cc .cpp');
+    if(!CODE_EXT.test(clean))throw fail(400,'EXT_NOT_ALLOWED','Dozwolone rozszerzenia: .ino .h .hpp .hh .hxx .inc .tpp .ipp .c .cc .cpp .cxx');
     const target=path.resolve(real,clean);
     if(!within(real,target))throw fail(400,'INVALID_PATH','Ścieżka wychodzi poza folder szkicu.');
     const exists=fsApi.existsSync(target);
@@ -174,7 +174,9 @@ function makeController(options={}){
         }
       }
     })(real,0);
-    return {sketch:name,files};
+    const rank=p=>{const base=p.split('/').pop();if(p===name+'.ino')return 0;if(/\.ino$/i.test(p)&&!p.includes('/'))return 1;if(!p.includes('/')){return /\.(h|hpp|hh|hxx|inc|tpp|ipp)$/i.test(p)?2:3;}return /\.(h|hpp|hh|hxx|inc|tpp|ipp)$/i.test(base)?4:5;};
+    files.sort((a,b)=>rank(a.path)-rank(b.path)||a.path.localeCompare(b.path));
+    return {sketch:name,files,totalBytes:files.reduce((s,f)=>s+f.size,0),truncated:files.length>=MAX_LIST};
   }
   function readFile(folder,rel){
     const {real}=openSketch(folder);

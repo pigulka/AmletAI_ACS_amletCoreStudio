@@ -3,7 +3,7 @@ setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
 echo =====================================
-echo  ACS R0.23.1 - Portable Backend WWW/PDF
+echo  ACS R0.23.2 - Portable Backend WWW/PDF
 echo =====================================
 set "ACS_NODE=%~dp0runtime\node.exe"
 if exist "%ACS_NODE%" goto runtime_ready
