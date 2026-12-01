@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACS · Amlet Core Studio</title>
+<meta name="description" content="Narzędzie programisty: wyszukiwarka treści technicznych i panel Arduino / ESP32 z pętlą AI — od szkicu po kompilację i wgranie, lokalnie na Twoim komputerze.">
+<meta name="theme-color" content="#1a1a1a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 22l7-12 7 12' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+ --bg:#171717;--bg2:#1f1f1f;--card:#242424;--line:#383838;--text:#ececec;--muted:#a8a8a8;
+ --pri:#2563eb;--pri-lo:#1d4ed8;--pri-hi:#2f6df0;--ok:#22c55e;--warn:#f59e0b;
+ --mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+ --sans:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;
+ --ease:cubic-bezier(.2,.7,.2,1);
+}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f6f6f4;--bg2:#ececea;--card:#fff;--line:#d8d8d4;--text:#1b1b1b;--muted:#555;}}
+:root[data-theme="light"]{--bg:#f6f6f4;--bg2:#ececea;--card:#fff;--line:#d8d8d4;--text:#1b1b1b;--muted:#555}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:18px;height:56px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--pri);display:grid;place-items:center}
+nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+nav a{text-decoration:none;color:var(--muted);padding:6px 10px;border-radius:8px;font-size:14px;transition:color .15s,background-color .15s}
+nav a:hover{color:var(--text);background:var(--bg2)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:9px 18px;border-radius:11px;font:600 15px/1.2 var(--sans);text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--text);transition:transform .16s var(--ease),box-shadow .2s var(--ease),background-color .16s,border-color .16s}
+.btn:hover{transform:translateY(-2px);border-color:var(--muted);box-shadow:0 8px 22px rgba(0,0,0,.25)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#2563eb,#1d4ed8);border-color:#1e40af;color:#fff;box-shadow:0 2px 10px rgba(37,99,235,.3)}
+.btn.primary:hover{background:linear-gradient(180deg,var(--pri-hi),#2563eb);box-shadow:0 8px 24px rgba(59,130,246,.45)}
+:focus-visible{outline:2px solid #93c5fd;outline-offset:3px;border-radius:6px}
+.hero{padding:76px 0 56px;text-align:center}
+.eyebrow{display:inline-block;font-size:13px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:4px 12px;margin-bottom:18px}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.08;margin:0 0 16px;letter-spacing:-.02em}
+h1 em{font-style:normal;background:linear-gradient(90deg,#60a5fa,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{max-width:680px;margin:0 auto 28px;color:var(--muted);font-size:clamp(16px,2.2vw,19px)}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.hero .shot{margin:46px auto 0;max-width:960px}
+.shot{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{padding:10px 14px;font-size:13px;color:var(--muted);text-align:left;border-top:1px solid var(--line)}
+section{padding:60px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(26px,4vw,36px);margin:0 0 10px;letter-spacing:-.01em}
+.sub{color:var(--muted);max-width:660px;margin:0 0 30px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;transition:transform .2s var(--ease),border-color .2s,box-shadow .2s}
+.card:hover{transform:translateY(-3px);border-color:var(--muted);box-shadow:0 12px 28px rgba(0,0,0,.25)}
+.card h3{margin:10px 0 6px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:15px}
+.ico{width:38px;height:38px;border-radius:10px;background:color-mix(in srgb,var(--pri) 18%,transparent);color:#60a5fa;display:grid;place-items:center;font-size:18px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:6px 0 0;padding:0;list-style:none;counter-reset:s}
+.flow li{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 14px 48px;position:relative;font-size:15px;counter-increment:s}
+.flow li::before{content:counter(s);position:absolute;left:14px;top:13px;width:24px;height:24px;border-radius:50%;background:var(--pri);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.flow small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.two{display:grid;gap:30px;grid-template-columns:1fr 1fr;align-items:center}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.two ul{padding-left:20px;margin:0;color:var(--muted)}.two li{margin:8px 0}.two li b{color:var(--text)}
+pre,code{font-family:var(--mono)}
+pre{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto;font-size:14px;margin:0 0 14px}
+code{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.9em}
+pre code{background:none;border:0;padding:0}
+.steps{counter-reset:n;padding:0;list-style:none;margin:0}
+.steps>li{position:relative;padding:0 0 20px 46px;counter-increment:n}
+.steps>li::before{content:counter(n);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-weight:700;font-size:14px}
+.steps h3{margin:0 0 4px;font-size:17px}.steps p{margin:0 0 8px;color:var(--muted)}
+.status{display:grid;gap:10px}
+.row{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:8px}.dot.ok{background:var(--ok)}.dot.wait{background:var(--warn)}
+.row b{display:block}.row span{color:var(--muted);font-size:15px}
+footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
+@media(max-width:640px){nav a:not(.keep){display:none}.hero{padding-top:48px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <a class="brand" href="#"><span class="logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 32 32"><path d="M9 22l7-12 7 12" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>ACS</a>
+ <nav aria-label="Sekcje"><a href="#funkcje">Funkcje</a><a href="#obieg">Obieg pracy</a><a href="#instalacja">Instalacja</a><a href="#status">Status</a><a class="keep" href="https://github.com/pigulka/AmletAI_ACS_amletCoreStudio">GitHub</a></nav>
+</div></header>
+
+<main>
+<div class="wrap hero">
+ <span class="eyebrow">Narzędzie programisty · Arduino · ESP32 · RP2040</span>
+ <h1>Od szkicu po wgranie —<br><em>z AI pod kontrolą</em></h1>
+ <p class="lead">ACS łączy wyszukiwarkę treści technicznych z panelem Arduino. Piszesz, kompilujesz i poprawiasz błędy z pomocą AI, a każdą zmianę w plikach widzisz i zatwierdzasz sam. Wszystko działa lokalnie, z <code>arduino-cli</code> z Arduino IDE 2.</p>
+ <div class="cta">
+  <a class="btn primary" href="https://github.com/pigulka/AmletAI_ACS_amletCoreStudio/archive/refs/heads/main.zip">⬇ Pobierz (ZIP)</a>
+  <a class="btn" href="https://github.com/pigulka/AmletAI_ACS_amletCoreStudio">Kod na GitHubie</a>
+ </div>
+ <figure class="shot reveal"><img src="img/kompilacja.webp" width="1100" height="773" alt="Panel Arduino: wynik kompilacji z podpowiedzią i przyciskiem poprawki bez AI" fetchpriority="high"><figcaption>Błąd kompilacji, podpowiedź i poprawka bez użycia tokenów AI.</figcaption></figure>
+</div>
+
+<section id="funkcje"><div class="wrap">
+ <h2>Co potrafi</h2>
+ <p class="sub">Zbudowane wokół prawdziwej pracy z płytkami: ESP32, Arduino, RP2040. Bez PlatformIO — korzysta z tego, co masz w Arduino IDE 2.</p>
+ <div class="grid">
+  <div class="card reveal"><div class="ico" aria-hidden="true">🔎</div><h3>Wyszukiwarka techniczna</h3><p>Tryby źródeł: datasheety, dokumentacja, fora, kod i biblioteki, części. Wyniki z odnośnikami do źródeł.</p></div>
+  <div class="card reveal"><div class="ico" aria-hidden="true">🧩</div><h3>Panel Arduino</h3><p>Szkic, płytka (FQBN), port, kompilacja z diagnostyką błędów, zużycie Flash i RAM, wgrywanie i monitor szeregowy.</p></div>
+  <div class="card reveal"><div class="ico" aria-hidden="true">🔁</div><h3>Pętla AI</h3><p>Zadanie → kod → kompilacja → poprawki. Limit iteracji i tokenów, wykrywanie zapętleń, cofanie zmian pętli.</p></div>
+  <div class="card reveal"><div class="ico" aria-hidden="true">⚡</div><h3>Poprawki bez tokenów</h3><p>Znane błędy (np. brak <code>LED_BUILTIN</code> w ESP32) naprawia gotowa reguła. AI dostaje tylko to, co zostanie.</p></div>
+  <div class="card reveal"><div class="ico" aria-hidden="true">🛡️</div><h3>Bezpieczny zapis</h3><p>Zapis dopiero po porównaniu i potwierdzeniu, kopia zapasowa przed każdą zmianą, ochrona przed nadpisaniem cudzych zmian.</p></div>
+  <div class="card reveal"><div class="ico" aria-hidden="true">🩺</div><h3>Raport środowiska</h3><p>Jedno kliknięcie sprawdza <code>arduino-cli</code>, rdzenie i porty — z raportem do skopiowania.</p></div>
+ </div>
+</div></section>
+
+<section id="obieg"><div class="wrap">
+ <h2>Obieg pracy</h2>
+ <p class="sub">Od pomysłu do działającego urządzenia w jednym oknie.</p>
+ <ol class="flow">
+  <li class="reveal">Szkic<small>folder z plikiem .ino</small></li>
+  <li class="reveal">Propozycja<small>od Ciebie lub od AI</small></li>
+  <li class="reveal">Różnice<small>widok obok siebie</small></li>
+  <li class="reveal">Kompilacja<small>błędy z numerami linii</small></li>
+  <li class="reveal">Wgranie<small>po potwierdzeniu</small></li>
+  <li class="reveal">Monitor<small>wyjście Serial</small></li>
+ </ol>
+ <div class="two" style="margin-top:44px">
+  <div>
+   <h2 style="font-size:26px">Zawsze widzisz, co się zmienia</h2>
+   <ul>
+    <li><b>Porównanie obok siebie</b> z numerami linii i zwijaniem niezmienionych fragmentów.</li>
+    <li><b>Tryb „zatwierdzam każdą zmianę”</b> — AI niczego nie zapisze bez Twojej zgody.</li>
+    <li><b>Atrybut „Tylko do odczytu”</b> — ACS wyjaśnia przyczynę i zdejmuje go z jednego pliku dopiero po kliknięciu.</li>
+   </ul>
+  </div>
+  <figure class="shot reveal" style="margin:0"><img src="img/roznice.webp" width="1100" height="773" loading="lazy" alt="Porównanie zmian obok siebie w panelu Arduino" ><figcaption>Poprawka znanego błędu: podgląd różnic przed zapisem.</figcaption></figure>
+ </div>
+</div></section>
+
+<section id="instalacja"><div class="wrap">
+ <h2>Instalacja</h2>
+ <p class="sub">Windows. Aplikacja działa w przeglądarce, a lokalny backend uruchamia <code>arduino-cli</code>.</p>
+ <ol class="steps">
+  <li><h3>Zainstaluj Arduino IDE 2</h3><p>ACS używa <code>arduino-cli</code> dołączonego do IDE. W Menedżerze płytek zainstaluj rdzenie, których używasz (np. ESP32).</p></li>
+  <li><h3>Pobierz projekt</h3><p>Rozpakuj archiwum ZIP z GitHuba albo sklonuj repozytorium.</p><pre><code>git clone https://github.com/pigulka/AmletAI_ACS_amletCoreStudio.git</code></pre></li>
+  <li><h3>Uruchom</h3><p>Kliknij <code>START_WINDOWS.bat</code>. Skrypt uruchomi lokalny backend (127.0.0.1:8765) i otworzy aplikację. Potrzebny jest Node.js; w razie braku skorzystaj z <code>INSTALL_RUNTIME_WINDOWS.ps1</code>.</p></li>
+  <li><h3>Sprawdź środowisko</h3><p>W widoku Arduino kliknij „Raport środowiska”. Pokaże, czy znaleziono <code>arduino-cli</code>, rdzenie i porty.</p></li>
+  <li><h3>Klucz OpenAI (opcjonalnie)</h3><p>Potrzebny tylko do czatu z wyszukiwaniem i pętli AI. Klucz trzymany jest wyłącznie w pamięci karty przeglądarki i nie jest zapisywany w plikach.</p></li>
+ </ol>
+ <p style="color:var(--muted);font-size:15px">Szczegóły i historia zmian: <a href="https://github.com/pigulka/AmletAI_ACS_amletCoreStudio/blob/main/README.txt">README</a>. Testy backendu: <code>node --test backend/test-arduino-controller.js backend/test-source-profiles.js</code></p>
+</div></section>
+
+<section id="status"><div class="wrap">
+ <h2>Co jest sprawdzone, a co nie</h2>
+ <p class="sub">Projekt jest we wczesnej fazie. Uczciwie o tym, co działa na prawdziwym sprzęcie.</p>
+ <div class="status">
+  <div class="row"><span class="dot ok"></span><div><b>Sprawdzone na Windows z Arduino IDE 2</b><span>Wykrycie <code>arduino-cli</code> i rdzeni, wczytanie szkicu, kompilacja z diagnostyką, pętla AI z potwierdzeniem i cofaniem.</span></div></div>
+  <div class="row"><span class="dot ok"></span><div><b>Testy automatyczne</b><span>Backend (kontroler Arduino, profile źródeł) oraz scenariusze interfejsu na atrapie <code>arduino-cli</code>.</span></div></div>
+  <div class="row"><span class="dot wait"></span><div><b>Czeka na test z płytką</b><span>Wgrywanie na ESP32 (może wymagać przytrzymania BOOT), monitor szeregowy i pętla z oceną wyjścia z portu.</span></div></div>
+ </div>
+ <figure class="shot reveal" style="margin:36px 0 0"><img src="img/czat.webp" width="1100" height="773" loading="lazy" alt="Widok czatu z kartami startowymi"><figcaption>Czat z wyszukiwaniem technicznym i kartami startowymi.</figcaption></figure>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+ <span>ACS · Amlet Core Studio — projekt webowy, uruchamiany lokalnie.</span>
+ <span><a href="https://github.com/pigulka/AmletAI_ACS_amletCoreStudio">GitHub</a> · <a href="https://github.com/pigulka/AmletAI_ACS_amletCoreStudio/blob/main/README.txt">README</a></span>
+</div></footer>
+
+<script>
+(function(){
+ var els=[].slice.call(document.querySelectorAll('.reveal'));
+ if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in');});return;}
+ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.12});
+ els.forEach(function(e,i){e.style.transitionDelay=(i%3)*70+'ms';io.observe(e);});
+})();
+</script>
+</body>
+</html>
