@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ACS — Amlet Core Studio | R0.23.1</title>
+  <!-- Offline-first: podświetlanie kodu opcjonalne; aplikacja nie pobiera zewnętrznych skryptów. -->
+  <!-- Arkusz stylów -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Panel boczny inspirowany układem ChatGPT; marka Amlet pozostaje własna. -->
+  <aside class="sidebar" id="appSidebar">
+    <div class="sidebar-top"><div class="brand"><span class="brand-icon">✳</span><span class="brand-label">ACS</span></div>
+      <button class="icon-button" onclick="toggleSidebar()" title="Zwiń / rozwiń panel boczny" aria-label="Zwiń panel">☰</button></div>
+    <div class="sidebar-scroll">
+      <div class="sidebar-primary">
+        <button class="sidebar-command" id="nav-chat" onclick="newConversation()"><span class="sidebar-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="sidebar-label">Nowy czat</span></button>
+        <button class="sidebar-command" onclick="openChatSearch()"><span class="sidebar-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="sidebar-label">Szukaj czatów</span><kbd>Ctrl K</kbd></button>
+        <button class="sidebar-command" id="nav-voice" onclick="toggleVoiceConversation()" aria-pressed="false" title="Rozmowa głosowa"><span class="sidebar-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="sidebar-label">Rozmowa głosowa</span></button>
+      </div>
+      <div id="acsSoloConversations" class="acs-solo-section" aria-label="Rozmowy niezależne"></div>
+      <div class="projects-sidebar-section">
+        <div class="section-heading"><button class="section-collapse" id="projectsCollapse" onclick="toggleSidebarSection('projects')" aria-expanded="true"><span class="section-chevron">⌄</span><span class="sidebar-label">Projekty</span></button><button class="section-add" onclick="focusNewProject()" title="Nowy projekt">＋</button></div>
+        <div class="sidebar-section-content" id="projectsSectionContent">
+        <div class="projects-list-container" id="sidebarProjectsList"></div>
+        <div class="new-project-row" id="newProjectRow"><input type="text" id="quickNewProjInput" class="new-project-input" placeholder="Nazwa projektu..." onkeydown="if(event.key==='Enter') createNewProjectFromSidebar()"><button class="btn-add-proj" onclick="createNewProjectFromSidebar()">Dodaj</button></div>
+        <span id="projectCountBadge" class="project-counter">1 proj.</span>
+        </div>
+      </div>
+      <div class="conversations-section" hidden>
+        <div class="section-heading"><button class="section-collapse" id="chatsCollapse" onclick="toggleSidebarSection('chats')" aria-expanded="true"><span class="section-chevron">⌄</span><span class="sidebar-label">Twoje czaty</span></button></div>
+        <div class="sidebar-section-content" id="chatsSectionContent"><div id="conversationList" class="conversations-list"></div></div>
+      </div>
+      <div class="sidebar-tools">
+        <div class="section-heading"><button class="section-collapse" id="toolsCollapse" onclick="toggleSidebarSection('tools')" aria-expanded="true"><span class="section-chevron">⌄</span><span class="sidebar-label">Narzędzia ACS</span></button></div>
+        <div class="sidebar-section-content" id="toolsSectionContent">
+        <button class="sidebar-command" id="nav-history" onclick="switchView('history')"><span class="sidebar-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="sidebar-label">Historia</span></button>
+        <button class="sidebar-command" id="nav-workspace" onclick="switchView('workspace')"><span class="sidebar-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></span><span class="sidebar-label">Pliki projektu</span></button>
+        <button class="sidebar-command" id="nav-codex" onclick="switchView('codex')"><span class="sidebar-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></span><span class="sidebar-label">Codex CLI</span></button>
+        <button class="sidebar-command" id="nav-arduino" onclick="switchView('arduino')"><span class="sidebar-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span><span class="sidebar-label">Arduino</span></button>
+        <button class="sidebar-command" id="nav-memory" onclick="switchView('memory')"><span class="sidebar-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span><span class="sidebar-label">Pamięć projektu</span></button>
+        <button class="sidebar-command" id="nav-notes" onclick="switchView('notes')"><span class="sidebar-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6Z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg></span><span class="sidebar-label">Notatki</span></button>
+        <button class="sidebar-command" id="nav-roles" onclick="switchView('roles')"><span class="sidebar-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span><span class="sidebar-label">Role i umiejętności</span></button>
+        <button class="sidebar-command" id="nav-logs" onclick="switchView('logs')"><span class="sidebar-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="sidebar-label">Diagnostyka</span></button>
+        </div>
+      </div>
+      <div class="backup-actions">
+        <button class="btn-backup" onclick="exportProjectToFile()">↓ Eksport JSON</button>
+        <button class="btn-backup" onclick="acsBackupStatus()" title="Zapisz kopię projektu w IndexedDB">◉ Kopia IDB</button>
+        <button class="btn-backup" onclick="acsRestoreBackup()" title="Przywróć kopię z IndexedDB">↺ Przywróć</button>
+        <button class="btn-backup" onclick="document.getElementById('importFileInput').click()">↑ Import JSON</button>
+        <input type="file" id="importFileInput" accept=".json" style="display:none" onchange="importProjectFromFile(this)">
+      </div>
+    </div>
+    <div class="sidebar-footer"><button class="sidebar-command" onclick="openSettings()"><span class="sidebar-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span><span class="sidebar-label">Ustawienia</span></button>
+      <div class="system-status"><span class="status-dot"></span><span id="statusEngineLabel">Model: gpt-4o</span></div></div>
+  </aside>
+  <button class="sidebar-reopen" id="sidebarReopen" onclick="toggleSidebar()" title="Otwórz menu">☰</button>
+  <!-- Main Workspace -->
+  <div class="main-wrapper">
+    <div class="top-header">
+      <div class="header-info">
+        <div class="mcu-avatar">✳</div>
+        <div class="header-text-container">
+          <div class="header-title" id="headerTitle">ACS · Amlet Core Studio R0.23.1</div>
+          <div class="header-sub" id="headerSub">Webowy warsztat AI · projekty i rozmowy</div>
+        </div>
+      </div>
+      
+      <div class="acs-role-controls">
+        <label for="acsChatRoleSelect">Rola:</label>
+        <select id="acsChatRoleSelect" class="acs-role-hidden-select" aria-hidden="true" tabindex="-1"><option value="universal">Agent uniwersalny</option></select><button id="acsRolePickerButton" type="button" class="acs-role-picker-button" aria-haspopup="dialog" aria-expanded="false" onclick="acsOpenRolePopup(this,currentProject)">Agent uniwersalny ▾</button>
+      </div>
+      <div class="acs-internet-control">
+        <label for="acsInternetMode">Internet:</label>
+        <select id="acsInternetMode" title="Dostęp do aktualnych danych (wyszukiwanie OpenAI jest dodatkowo płatne)" onchange="acsSetInternetMode(this.value)">
+          <option value="auto">🌐 Auto</option>
+          <option value="always">🌐 Zawsze</option>
+          <option value="off">Bez internetu</option>
+        </select>
+      </div>
+      <details class="acs-tools-menu" id="acsToolsMenu"><summary title="Czytnik PDF, biblioteka PDF i rodzaj źródeł wyszukiwania"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Narzędzia</summary>
+        <div class="acs-tools-panel">
+      <label class="acs-pdfreader-toggle" title="Gdy wyszukiwanie znajdzie PDF producenta, ACS spróbuje odczytać go przez OpenAI Responses API. To dodatkowe płatne zapytanie."><input id="acsPdfReaderEnabled" type="checkbox" checked onchange="acsPdfReaderSettingChanged(this.checked)"><span>Czytaj PDF</span></label>
+      <button type="button" id="acsPdfBrowserButton" class="acs-pdf-local-button" hidden title="Po wyszukaniu oficjalnego datasheetu otwórz PDF w Chrome" onclick="acsOpenPdfInBrowser()">↗ Otwórz PDF</button>
+      <button type="button" id="acsPdfLocalButton" class="acs-pdf-local-button" title="Wskaż PDF z dysku. ACS prześle zawartość pliku do OpenAI przy kolejnym pytaniu w trybie Datasheet (płatne wywołanie)." onclick="acsChooseLocalPdf()">📄 PDF z dysku</button><input type="file" id="acsPdfLocalInput" accept=".pdf,application/pdf" hidden onchange="acsLocalPdfChanged(this)"><button type="button" id="acsPdfLocalClear" class="acs-pdf-local-clear" onclick="acsClearLocalPdf()" hidden title="Usuń wybrany PDF">×</button>
+      <button type="button" id="acsLibraryButton" class="acs-pdf-local-button" onclick="acsLibraryOpen()" title="Trwała biblioteka PDF bieżącego projektu">▤ Biblioteka PDF</button>
+      <!-- FIX38: tematyczne wyszukiwanie WWW; pozostaje niezależne od roli projektu. -->
+      <div class="acs-source-control">
+        <label for="acsSourceMode">Źródła:</label>
+        <select id="acsSourceMode" title="Rodzaj źródeł dla kolejnego wyszukiwania WWW" onchange="acsSetSourceMode(this.value)">
+          <option value="auto">Auto</option>
+          <option value="datasheet">Datasheet</option>
+          <option value="docs">Dokumentacja</option>
+          <option value="forums">Fora / błędy</option>
+          <option value="code">GitHub / biblioteki</option>
+          <option value="parts">Części</option>
+          <option value="products">Produkty</option>
+          <option value="news">Aktualności</option>
+        </select>
+      </div>
+        </div>
+      </details>
+      <div class="quick-switcher-box">
+        <label>Model:</label>
+        <select id="quickHeaderModelSelect" class="quick-model-select" onchange="quickSwitchModel(this.value)">
+                    <option value="gpt-4o">gpt-4o (Standard)</option>
+          <option value="gpt-4.1">gpt-4.1 (Zaawansowany)</option>
+          <option value="o3-mini">o3-mini (Logika / STEM)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="content-body">
+      
+      <!-- 1. WIDOK: ROZMOWA -->
+      <div class="view-section active" id="view-chat">
+        <div id="acsChatRoleBadge" class="acs-chat-role-badge" aria-live="polite">Rola: Agent uniwersalny</div>
+        <div class="chat-container" id="chatContainer"></div>
+
+        <div class="typing-indicator" id="typingIndicator">
+          <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);" id="typingText">Agent generuje odpowiedź...</span>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+        
+        <div class="chat-input-wrapper">
+          <div class="attachments-preview-list" id="attachmentsPreviewList"></div>
+          <div class="chat-notice" id="chatNotice" hidden></div>
+          <div class="voice-banner" id="voiceBanner" hidden role="status" aria-live="polite"><span class="voice-pulse" id="voicePulse"></span><span id="voiceStatus">Rozmowa głosowa gotowa</span><button type="button" class="voice-stop" onclick="stopVoiceConversation()">Zakończ rozmowę</button></div>
+          <div class="acs-statusbar">
+          <div class="acs-internet-status" id="acsInternetStatus" aria-live="polite">🌐 Internet Auto · Wyszukiwanie źródeł, gdy potrzebne. Dodatkowe koszty API.</div>
+          <div class="acs-internet-status" id="acsBackendStatus" role="status" aria-live="polite">🔎 Czytnik WWW/PDF: sprawdzam…</div>
+          </div>
+          <div class="acs-weather-diagnostic" id="acsWeatherDiagnostics" hidden role="status" aria-live="polite"><span class="acs-weather-diagnostic-text"></span></div>
+
+          <div class="chat-attachment-help">Ctrl+V — wklej tekst, obraz lub plik · Enter — wyślij · Shift+Enter — nowa linia</div>
+
+          <div class="input-row" id="chatDropZone">
+            <input type="file" id="fileInput" multiple accept=".pdf,.docx,.zip,image/png,image/jpeg,image/webp,image/gif,.txt,.md,.markdown,.json,.csv,.log,.xml,.html,.css,.js,.mjs,.ts,.py,.cpp,.h,.hpp,.c,.ino,.yaml,.yml,.ini,.sh,.ps1,.sql,.svg,.bat,.toml,.java,.go,.rs" style="display: none" onchange="handleFilesSelected(this)">
+            <button class="btn-attach" onclick="document.getElementById('fileInput').click()" title="Dołącz zdjęcia lub pliki">+</button>
+            <textarea id="userInput" class="input-box-area" rows="1" placeholder="Zapytaj o cokolwiek... (Enter — wyślij, Shift+Enter — nowa linia)" onkeydown="handleInputKeyDown(event)" oninput="autoResizeTextarea(this)"></textarea>
+            <button id="voiceToggleButton" class="btn-voice" type="button" onclick="toggleVoiceConversation()" title="Rozmowa głosowa — mikrofon i odpowiedź mówiona" aria-label="Włącz rozmowę głosową" aria-pressed="false">🎙</button>
+            <button id="stopGenerationButton" class="btn btn-stop" type="button" onclick="stopChatGeneration()" title="Zatrzymaj generowanie" hidden>■ STOP</button>
+            <button class="btn btn-send" onclick="sendMessage()" title="Wyślij wiadomość" aria-label="Wyślij wiadomość">↑</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROJECT WORKSPACE: dysk odczytywany tylko po wskazaniu katalogu -->
+      <div class="view-section" id="view-workspace">
+        <div class="acs-ws-wrapper">
+          <div class="acs-ws-header">
+            <div><h3>▧ Project Workspace</h3><p>Projekt ACS: <strong id="acsWorkspaceProject"></strong> · podgląd tylko do odczytu</p></div>
+            <div class="acs-ws-actions"><label class="acs-ws-choose" for="acsWorkspaceFolderInput">＋ Otwórz katalog</label><input id="acsWorkspaceFolderInput" type="file" webkitdirectory directory multiple hidden><button id="acsWorkspaceClear" type="button">Zamknij katalog</button></div>
+          </div>
+          <p id="acsWorkspaceStatus" class="acs-ws-status" role="status">Wybierz katalog projektu z dysku.</p>
+          <div class="acs-ws-layout">
+            <section class="acs-ws-pane acs-ws-files"><h4>Pliki projektu</h4><input id="acsWorkspaceSearch" type="search" placeholder="Filtruj pliki lub ścieżki…" aria-label="Filtruj pliki"><div id="acsWorkspaceTree" class="acs-ws-tree"></div></section>
+            <section class="acs-ws-pane acs-ws-detail"><div class="acs-ws-detail-head"><div><h4>Podgląd pliku</h4><p id="acsWorkspaceSelected">Nie wybrano pliku</p></div><button id="acsWorkspaceAttach" type="button" disabled>Dołącz do czatu</button></div><pre id="acsWorkspacePreview" class="acs-ws-preview">Wybierz plik w drzewie projektu, aby zobaczyć jego zawartość.</pre></section>
+          </div>
+          <p class="acs-ws-footer">ACS nie zapisuje zmian na dysku, nie skanuje innych katalogów i nie wysyła plików automatycznie. Folder trzeba wskazać ponownie po odświeżeniu przeglądarki.</p>
+        </div>
+      </div>
+
+      <!-- CODEX CLI: wyłącznie odczyt projektu, uruchomienie na żądanie -->
+      <div class="view-section" id="view-codex">
+        <div class="acs-ws-wrapper acs-codex-wrapper">
+          <div class="acs-ws-header"><div><h3>⌘ Codex CLI · Analiza projektu</h3><p>Tryb read-only · bez automatycznego zapisu plików · jedna analiza naraz</p></div><button class="acs-codex-button" id="acsCodexDetect">Sprawdź Codex CLI</button></div>
+          <p class="acs-ws-status" id="acsCodexInfo" role="status">Wykrywanie Codex CLI wymaga uruchomionego lokalnego backendu.</p>
+          <label class="acs-codex-label" for="acsCodexFolder">Pełna ścieżka katalogu projektu na Windows</label>
+          <input id="acsCodexFolder" class="acs-codex-input" type="text" placeholder="C:\Users\...\Documents\MojProjekt" autocomplete="off" spellcheck="false">
+          <p class="acs-ws-footer">Chrome nie udostępnia aplikacji pełnej ścieżki katalogu wybranego w Workspace. Wklej ją tutaj ręcznie. Analizowany jest wyłącznie wskazany folder.</p>
+          <label class="acs-codex-label" for="acsCodexPrompt">Polecenie analizy</label>
+          <textarea id="acsCodexPrompt" class="acs-codex-input" rows="4" maxlength="8000" placeholder="Przeanalizuj strukturę projektu, wskaż potencjalne błędy i zaproponuj poprawki bez zmiany plików."></textarea>
+          <div class="acs-codex-actions"><button id="acsCodexRun" class="acs-codex-button acs-codex-primary">▶ Uruchom analizę</button><button id="acsCodexStop" class="acs-codex-button" disabled>■ STOP</button><span class="acs-ws-status" id="acsCodexState">Gotowy</span></div>
+          <label class="acs-codex-label" for="acsCodexLog">Logi Codex CLI</label>
+          <pre id="acsCodexLog" class="acs-ws-preview acs-codex-log" aria-live="polite">Brak uruchomionych analiz.</pre>
+          <p class="acs-ws-footer">Uwaga: polecenie uruchamia lokalnie zainstalowanego i zalogowanego Codexa (osobna konfiguracja od klucza API ACS). Codex może wykonywać polecenia diagnostyczne, ale otrzymuje jawne ograniczenie --sandbox read-only. Przed analizą projektu wykonaj kopię zapasową ważnych danych.</p>
+        </div>
+      </div>
+
+      <!-- ARDUINO: szkic, porównanie zmian, kompilacja (arduino-cli); zapis tylko po zatwierdzeniu -->
+      <div class="view-section" id="view-arduino">
+        <div class="acs-ws-wrapper acs-codex-wrapper acs-ard-wrapper">
+          <div class="acs-ws-header"><div><h3>⎔ Arduino · Szkic i kompilacja</h3><p>arduino-cli (z Arduino IDE 2) · zapis plików tylko po porównaniu i potwierdzeniu · bez wgrywania na płytkę</p></div><button class="acs-codex-button" id="acsArdReportBtn" title="Sprawdza backend, arduino-cli, rdzenie i porty oraz tworzy raport do skopiowania">Raport środowiska</button><button class="acs-codex-button" id="acsArdDetect">Sprawdź arduino-cli</button></div>
+          <p class="acs-ws-status" id="acsArdInfo" role="status">Wymaga uruchomionego lokalnego backendu (START_WINDOWS.bat).</p>
+          <div id="acsArdLock" class="acs-ard-lock" role="alert" hidden></div>
+          <div id="acsArdReportBox" class="acs-ard-report" hidden><pre id="acsArdReport" class="acs-ws-preview"></pre><div class="acs-codex-actions"><button class="acs-codex-button" id="acsArdReportCopy">Kopiuj raport</button><button class="acs-codex-button" id="acsArdReportClose">Zamknij</button></div></div>
+          <div class="acs-ard-strip" id="acsArdStrip" aria-label="Stan Arduino">
+            <span class="acs-ard-pill" id="acsArdStripSketch">Szkic: —</span><span class="acs-ard-pill" id="acsArdStripBoard">Płytka: —</span><span class="acs-ard-pill" id="acsArdStripPort">Port: —</span>
+            <button type="button" class="acs-ard-pill acs-ard-pill-state" id="acsArdStripState" data-level="idle" title="Pokaż wynik w zakładce Kompilacja i urządzenie"><span class="acs-ard-dot"></span><span id="acsArdStripStateText">Gotowy</span></button>
+          </div>
+
+          <details class="acs-ard-setup" id="acsArdSetup" open>
+            <summary><span class="acs-ard-setup-title">Konfiguracja: folder szkicu, płytka, port</span><span class="acs-ard-setup-hint" id="acsArdSetupHint">po wczytaniu szkicu zwija się automatycznie</span></summary>
+            <div class="acs-ard-setup-body">
+          <label class="acs-codex-label" for="acsArdFolder">Folder szkicu (pełna ścieżka; nazwa folderu = nazwa pliku .ino)</label>
+          <div class="acs-ard-row"><input id="acsArdFolder" class="acs-codex-input" type="text" placeholder="C:\Users\...\Documents\Arduino\MojSzkic" autocomplete="off" spellcheck="false"><button class="acs-codex-button acs-codex-primary" id="acsArdLoad">Wczytaj szkic</button></div>
+
+          <label class="acs-codex-label" for="acsArdFqbn">Płytka (FQBN)</label>
+          <div class="acs-ard-row"><input id="acsArdFqbn" class="acs-codex-input" type="text" placeholder="np. esp32:esp32:esp32" autocomplete="off" spellcheck="false">
+            <select id="acsArdPreset" class="acs-codex-input acs-ard-select" aria-label="Gotowe płytki"><option value="">Gotowe płytki…</option></select></div>
+          <div class="acs-ard-row"><button class="acs-codex-button" id="acsArdPorts">Wykryj podłączone (USB)</button>
+            <input id="acsArdBoardQuery" class="acs-codex-input" type="search" placeholder="Szukaj w zainstalowanych rdzeniach, np. esp32, pico, nano" autocomplete="off"><button class="acs-codex-button" id="acsArdBoardSearch">Szukaj płytki</button></div>
+          <div id="acsArdBoardResults" class="acs-ard-chips"></div>
+          <p class="acs-ws-footer">Płytka musi mieć zainstalowany rdzeń (Menedżer płytek w Arduino IDE 2). Zestawy gotowe i wyszukiwarka pomagają ustalić dokładny FQBN.</p>
+            </div>
+          </details>
+
+          <div class="acs-ard-tabs" role="tablist" aria-label="Sekcje panelu Arduino">
+            <button type="button" role="tab" class="acs-ard-tab" id="acsArdTab-sketch" data-tab="sketch" aria-selected="true" aria-controls="acsArdPanel-sketch">Szkic</button>
+            <button type="button" role="tab" class="acs-ard-tab" id="acsArdTab-loop" data-tab="loop" aria-selected="false" aria-controls="acsArdPanel-loop">Pętla AI</button>
+            <button type="button" role="tab" class="acs-ard-tab" id="acsArdTab-build" data-tab="build" aria-selected="false" aria-controls="acsArdPanel-build">Kompilacja i urządzenie</button>
+          </div>
+          <div class="acs-ard-grid" data-ard-tab="sketch">
+            <section class="acs-ws-pane"><h4>Pliki szkicu</h4><div id="acsArdFiles" class="acs-ard-files"></div>
+              <div class="acs-ard-row"><input id="acsArdNewName" class="acs-codex-input" type="text" placeholder="nowy plik, np. config.h" autocomplete="off"><button class="acs-codex-button" id="acsArdNewBtn">Nowy</button></div></section>
+            <section class="acs-ws-pane"><h4>Obecny plik: <span id="acsArdSelected">Nie wybrano pliku</span></h4><pre id="acsArdCurrent" class="acs-ws-preview acs-ard-box"></pre></section>
+          </div>
+
+          <section class="acs-ws-pane" data-ard-tab="sketch">
+            <h4>Propozycja zmian (pełna nowa zawartość pliku)</h4>
+            <p class="acs-ws-status">Wklej kod od AI albo użyj przycisku „→ Arduino” pod blokiem kodu w czacie. Nic nie jest zapisywane, dopóki nie klikniesz „Zastosuj zmiany”.</p>
+            <textarea id="acsArdProposal" class="acs-codex-input acs-ard-code" rows="12" spellcheck="false" placeholder="Wklej tu pełną, zmienioną zawartość pliku…"></textarea>
+            <div class="acs-codex-actions"><button class="acs-codex-button" id="acsArdCompare">Porównaj</button><button class="acs-codex-button acs-codex-primary" id="acsArdApply" disabled>Zastosuj zmiany</button><button class="acs-codex-button" id="acsArdCopyCurrent">Skopiuj obecny do edycji</button><button class="acs-codex-button" id="acsArdClearProposal">Wyczyść</button><button class="acs-codex-button" id="acsArdDiffMode" title="Przełącz widok różnic">Różnice: obok siebie</button></div>
+            <pre id="acsArdDiff" class="acs-ws-preview acs-ard-diff" hidden></pre>
+          </section>
+
+          <section class="acs-ws-pane" data-ard-tab="loop">
+            <h4>Pętla AI · zadanie → kod → kompilacja → poprawki</h4>
+            <p class="acs-ws-status">AI pisze kod, ACS zapisuje go (z kopią zapasową), kompiluje i odsyła błędy do poprawy. Zużywa tokeny OpenAI (model z nagłówka); limity: liczba iteracji, 250 000 tokenów, wykrywanie powtarzających się błędów.</p>
+            <textarea id="acsLoopTask" class="acs-codex-input" rows="4" maxlength="4000" spellcheck="false" placeholder="Opisz zadanie, np. Dodaj do szkicu odczyt DHT22 na pinie 4 co 2 s i wypisuj wynik na Serial 115200."></textarea>
+            <div class="acs-ard-row">
+              <label class="acs-codex-label" for="acsLoopMax">Maks. iteracji</label><input id="acsLoopMax" class="acs-codex-input acs-ard-num" type="number" min="1" max="10" value="5">
+              <label class="acs-codex-label" for="acsLoopMode">Tryb</label>
+              <select id="acsLoopMode" class="acs-codex-input acs-ard-select"><option value="confirm">Zatwierdzam każdą zmianę</option><option value="auto">Automatycznie (kopie + cofnięcie)</option><option value="nocompile">Bez kompilacji (jeden przebieg)</option></select>
+            </div>
+            <div class="acs-ard-row"><label class="acs-codex-label" for="acsLoopOnError">Po błędzie kompilacji</label><select id="acsLoopOnError" class="acs-codex-input acs-ard-select"><option value="ask">Pytaj, zanim wyślesz błąd do AI (oszczędza tokeny)</option><option value="auto">Wysyłaj do AI automatycznie</option></select></div>
+            <label class="acs-ard-check"><input type="checkbox" id="acsLoopDevice"> Wgrywaj na płytkę i testuj na urządzeniu (AI ocenia wyjście Serial) — wymaga portu z sekcji niżej; start pętli prosi o potwierdzenie</label>
+            <div class="acs-codex-actions"><button class="acs-codex-button acs-codex-primary" id="acsLoopStart">▶ Uruchom pętlę</button><button class="acs-codex-button" id="acsLoopStop" disabled>■ STOP</button><button class="acs-codex-button" id="acsLoopUndo" disabled title="Przywraca pliki do stanu sprzed pętli">↶ Cofnij zmiany pętli</button><span class="acs-ws-status" id="acsLoopStatus">Gotowa</span><span class="acs-ws-status" id="acsLoopCost"></span></div>
+            <div id="acsLoopPending" class="acs-loop-pending" hidden><strong id="acsLoopPendingTitle">AI proponuje zmiany — sprawdź i zdecyduj:</strong><div id="acsLoopPendingList"></div>
+              <div class="acs-codex-actions"><button class="acs-codex-button acs-codex-primary" id="acsLoopApprove">Zastosuj i kompiluj</button><button class="acs-codex-button" id="acsLoopReject">Odrzuć i zakończ</button></div></div>
+            <div id="acsLoopAsk" class="acs-loop-pending" hidden role="alertdialog" aria-labelledby="acsLoopAskText"><strong id="acsLoopAskText"></strong><div class="acs-codex-actions"><button class="acs-codex-button acs-codex-primary" id="acsLoopAskYes">Tak</button><button class="acs-codex-button" id="acsLoopAskNo">Nie</button></div></div>
+            <div id="acsLoopTimeline" class="acs-loop-timeline" aria-live="polite"></div>
+          </section>
+
+          <section class="acs-ws-pane" data-ard-tab="build">
+            <h4>Kompilacja</h4>
+            <div class="acs-codex-actions"><button class="acs-codex-button acs-codex-primary" id="acsArdCompile">▶ Kompiluj</button><button class="acs-codex-button" id="acsArdStop" disabled>■ STOP</button><button class="acs-codex-button" id="acsArdToChat" disabled title="Wstawia błędy, log i kod do pola czatu — wysyłasz ręcznie">Wyślij wynik do czatu</button><button class="acs-codex-button" id="acsArdSearchErr" disabled title="Wstawia zapytanie o pierwszy błąd do czatu w trybie źródeł Fora / błędy — wysyłasz ręcznie">Szukaj błędu w sieci</button><span class="acs-ws-status" id="acsArdState">Gotowy</span></div>
+            <div id="acsArdUsage" class="acs-ard-chips"></div>
+            <div id="acsArdDiag" class="acs-ard-diags"></div>
+            <pre id="acsArdLog" class="acs-ws-preview acs-codex-log" aria-live="polite">Brak uruchomionych kompilacji.</pre>
+          </section>
+          <section class="acs-ws-pane" data-ard-tab="build">
+            <h4>Wgrywanie i monitor szeregowy</h4>
+            <p class="acs-ws-status">Wgranie zawsze wymaga Twojego potwierdzenia (płytka, port, szkic). Port wybierz z listy „Wykryj podłączone (USB)” wyżej albo wpisz ręcznie. Monitor zajmuje port, więc nie działa równolegle z kompilacją ani wgrywaniem.</p>
+            <div class="acs-ard-row"><label class="acs-codex-label" for="acsArdPort">Port</label><input id="acsArdPort" class="acs-codex-input acs-ard-port" type="text" placeholder="COM3" autocomplete="off" spellcheck="false">
+              <label class="acs-codex-label" for="acsArdBaud">Baud</label><select id="acsArdBaud" class="acs-codex-input acs-ard-select acs-ard-baud"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option selected>115200</option><option>230400</option><option>460800</option><option>921600</option></select>
+              <label class="acs-codex-label" for="acsArdSeconds">Czas odczytu (s)</label><input id="acsArdSeconds" class="acs-codex-input acs-ard-num" type="number" min="1" max="120" value="10"></div>
+            <div class="acs-codex-actions"><button class="acs-codex-button acs-codex-primary" id="acsArdUpload">⇪ Wgraj na płytkę</button><button class="acs-codex-button" id="acsArdMonitor">Odczytaj Serial</button><button class="acs-codex-button" id="acsArdUploadMonitor">Wgraj i obserwuj Serial</button></div>
+          </section>
+
+          <p class="acs-ws-footer">Przed każdym zapisem tworzona jest kopia poprzedniej wersji w folderze .acs-backup wewnątrz szkicu. Jeśli plik zmieniono w Arduino IDE po jego odczycie, zapis zostanie odrzucony.</p>
+        </div>
+      </div>
+
+      <!-- 2. WIDOK: HISTORIA -->
+      <div class="view-section" id="view-history">
+        <div class="card-view">
+          <h3 style="color: #ffffff; font-size: 0.95rem;">🕒 Historia konwersacji (Projekt: <span id="historyProjTitle" style="color:#60a5fa;">TestProject</span>)</h3>
+          <div style="display: flex; gap: 10px; margin-bottom: 8px;">
+            <button class="btn btn-danger btn-sm" onclick="clearCurrentProjectHistory()">🗑️ Wyczyść aktualną rozmowę</button>
+          </div>
+          <div id="historyListContainer" style="display: flex; flex-direction: column; gap: 10px; max-height: 400px; overflow-y: auto; margin-top: 4px;"></div>
+        </div>
+      </div>
+
+      <!-- FIX18: jawna pamięć trwała, niezależna dla każdego projektu -->
+      <div class="view-section" id="view-memory">
+        <div class="card-view acs-memory-panel">
+          <h3>◈ Pamięć projektu: <span id="memoryProjectTitle"></span></h3>
+          <p class="memory-hint">Zapisuj tylko ustalenia, które agent ma uwzględniać w przyszłych rozmowach tego projektu. Dane pozostają w tej przeglądarce i są dołączane do pytań wysyłanych do OpenAI.</p>
+          <label for="memoryFactInput">Nowy fakt / ustalenie</label>
+          <textarea id="memoryFactInput" class="textarea-note" maxlength="2000" placeholder="Np. W projekcie ESP32 używamy GPIO 2 jako wyjścia LED; nie zmieniaj pinów bez zgody."></textarea>
+          <div class="memory-actions"><button class="btn btn-primary acs-memory-add" onclick="addProjectMemory()">+ Zapisz ustalenie</button><span id="memoryCounter" aria-live="polite"></span></div>
+          <div id="memoryFactsList" class="memory-facts-list"></div>
+          <p class="memory-hint">Pamięć zapisuje się dopiero po kliknięciu „Zapisz ustalenie”. Nie wyciągamy automatycznie faktów z rozmów. Eksport JSON zawiera zapisane fakty.</p>
+        </div>
+      </div>
+
+      <!-- 3. WIDOK: NOTATKI -->
+      <div class="view-section" id="view-notes">
+        <div class="card-view">
+          <div class="notes-header">
+            <h3 style="color: #ffffff; font-size: 0.95rem;">📝 Notatnik projektowy: <span id="notesProjTitle" style="color:#60a5fa;">TestProject</span></h3>
+            <!-- Poprawiony przycisk w notatkách z bezpośrednim stylem prostokątnym -->
+            <button class="btn btn-primary" onclick="saveNotes()">💾 Zapisz notatki</button>
+          </div>
+          <textarea id="projectNotesArea" class="textarea-note" placeholder="Wpisz lub wklej notatki projektowe, fragmenty kodu lub schematy..."></textarea>
+        </div>
+      </div>
+
+      <!-- 4. WIDOK: ROLE I SKILLS -->
+      <div class="view-section" id="view-roles">
+        <div class="card-view">
+          <h3>Role projektów</h3>
+          <p style="font-size:12px;color:var(--text-muted)">Wybierz jedną z 25 gotowych ról lub stwórz własną. Wszystkie rozmowy projektu korzystają z tej samej specjalizacji. Model OpenAI można wybierać dla poszczególnych rozmów. Domyślnie: Agent uniwersalny.</p>
+          <div class="form-group"><label for="acsCustomRoleName">Nazwa własnego agenta</label><input id="acsCustomRoleName" maxlength="55" placeholder="Np. Tester RS232"></div>
+          <div class="form-group"><label for="acsCustomRolePrompt">Instrukcja własnego agenta</label><textarea id="acsCustomRolePrompt" class="textarea-note" style="height:105px" maxlength="4000" placeholder="Opisz specjalizację, sposób odpowiedzi i ograniczenia"></textarea></div>
+          <div class="acs-role-buttons"><button class="btn btn-primary" onclick="acsAddCustomRole()">Dodaj rolę do projektu</button><button class="btn btn-secondary" onclick="acsRemoveCustomRole()">Usuń wybraną własną rolę</button></div>
+          <hr style="border:0;border-top:1px solid var(--border-color);margin:12px 0">
+          <h3>Modele OpenAI</h3>
+          <p style="font-size:12px;color:var(--text-muted)">Pobieranie listy modeli wymaga klucza API. Nie każdy model jest zgodny z Chat Completions.</p>
+          <div class="acs-role-buttons"><button class="btn btn-secondary" onclick="acsFetchModels()">Pobierz modele z OpenAI</button><select id="acsAvailableModels" class="quick-model-select" aria-label="Modele dostępne w API"></select><button class="btn btn-secondary" onclick="acsApplyFetchedModel()">Wybierz dla tej rozmowy</button></div>
+        </div>
+        <div class="card-view">
+          <h3 style="color: #ffffff; font-size: 0.95rem;">🎭 Konfiguracja Roli i Umiejętności Agenta</h3>
+          <p style="font-size: 0.78rem; color: var(--text-muted);">Ustawienia projektu zachowane dla zgodności. Rolę można wybrać dla każdego projektu.</p>
+          
+          <div class="form-group" style="margin-top: 8px;">
+            <label>Wybierz gotowy profil (Preset):</label>
+            <select id="rolePresetSelect" onchange="applyRolePreset(this.value)">
+              <option value="custom">-- Własna rola --</option>
+              <option value="embedded">Elektronika / Mikrokontrolery (ESP32 / Arduino / C++)</option>
+              <option value="fullstack">Full-Stack Web Developer (JS / HTML / CSS / Python)</option>
+              <option value="security">Audytor Bezpieczeństwa / Code Reviewer</option>
+              <option value="architect">Architekt Systemów i Refaktoryzacji Kodu</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Rola systemowa (Kim jest agent?):</label>
+            <textarea id="systemRoleInput" class="textarea-note" style="height: 100px;" placeholder="Np. Jesteś doświadczonym inżynierem embedded, specjalizującym się w ESP32 i optymalizacji kodu..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Umiejętności / Zasady działania (Skills & Constraints):</label>
+            <textarea id="agentSkillsInput" class="textarea-note" style="height: 120px;" placeholder="Np. - Pisz zawsze czysty kod w C++\n- Zwracaj uwagę na zarządzanie pamięcią\n- Unikaj zbędnych bibliotek zewnętrznych"></textarea>
+          </div>
+
+          <!-- Poprawiony przycisk w rolach z bezpośrednim stylem prostokątnym -->
+          <button class="btn btn-primary" onclick="saveAgentRoleConfig()">💾 Zapisz konfigurację roli</button>
+        </div>
+      </div>
+
+      <!-- 5. WIDOK: LOGI -->
+      <div class="view-section" id="view-logs">
+        <div class="card-view">
+          <h3 style="color: #ffffff; font-size: 0.95rem;">🔍 Diagnostyka systemu i metryki</h3>
+          <div id="logConsoleBox" class="log-box"></div>
+          <button class="btn btn-secondary" onclick="refreshLogs()">🔄 Odśwież logi</button>
+        </div>
+      </div>
+
+      <!-- Right Panel -->
+      <div class="right-panel" id="rightInfoPanel">
+        <div class="panel-card">
+          <div class="panel-title">Informacje o sesji</div>
+          <div class="info-row"><span>Agent</span> <span class="info-val" id="panelAgentName">gpt-4o</span></div>
+          <div class="info-row"><span>Projekt</span> <span class="info-val" id="panelProj">TestProject</span></div>
+          <div class="info-row"><span>Klucz API</span> <span class="info-val" id="keyStatus" data-state="warn">Brak klucza</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Wyszukiwanie rozmów i projektów (Ctrl+K). -->
+  <div class="modal-overlay search-modal" id="chatSearchModal" onclick="if(event.target===this)closeChatSearch()">
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-label="Szukaj rozmów">
+      <div class="search-line"><span>⌕</span><input type="search" id="chatSearchInput" placeholder="Szukaj w tytułach i treści rozmów..." oninput="renderChatSearch()"><button class="icon-button" onclick="closeChatSearch()">✕</button></div>
+      <div id="chatSearchResults" class="search-results"></div><div class="search-help">Enter — otwórz pierwszy wynik · Esc — zamknij</div>
+    </div>
+  </div>
+  <!-- FIX26: wybór docelowego projektu dla rozmowy. -->
+  <div class="modal-overlay" id="acsMoveChatModal" onclick="if(event.target===this)closeMoveConversationDialog()">
+    <div class="modal-card acs-move-dialog" role="dialog" aria-modal="true" aria-labelledby="acsMoveChatHeading">
+      <div class="modal-header"><span id="acsMoveChatHeading">Przenieś rozmowę do projektu</span><button class="acs-move-close" type="button" onclick="closeMoveConversationDialog()" aria-label="Zamknij">✕</button></div>
+      <div class="acs-move-title" id="acsMoveChatTitle"></div>
+      <label for="acsMoveChatTarget">Projekt docelowy</label>
+      <select id="acsMoveChatTarget" class="acs-move-select" onchange="acsMoveTargetChanged()"></select>
+      <div id="acsMoveNewProjectField" class="acs-move-new-field" hidden>
+        <label for="acsMoveNewProjectName">Nazwa nowego projektu</label>
+        <input id="acsMoveNewProjectName" class="acs-move-select" type="text" maxlength="100" placeholder="Np. Elektronika — ESP32" disabled onkeydown="if(event.key==='Enter'){event.preventDefault();confirmMoveConversation();}">
+      </div>
+      <div id="acsMoveRoleField" class="acs-move-new-field">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="acsMoveKeepRole" type="checkbox" style="width:auto"> Zachowaj dotychczasową rolę tej rozmowy</label>
+        <div id="acsMoveRoleHint" class="acs-move-hint"></div>
+      </div>
+      <div class="acs-move-hint">Przeniesiemy rozmowę razem z jej historią. Projekt źródłowy pozostanie bez zmian poza usunięciem tej rozmowy.</div>
+      <div class="acs-move-actions"><button type="button" onclick="closeMoveConversationDialog()">Anuluj</button><button type="button" class="acs-move-confirm" onclick="confirmMoveConversation()">Przenieś rozmowę</button></div>
+    </div>
+  </div>
+  <!-- FIX49: dokumenty wyłącznie w lokalnej bazie IndexedDB; bez automatycznej wysyłki do OpenAI. -->
+  <div class="modal-overlay" id="acsLibraryModal" hidden onclick="if(event.target===this)acsLibraryClose()">
+    <div class="modal-card acs-library-modal" role="dialog" aria-modal="true" aria-labelledby="acsLibraryHeading">
+      <div class="modal-header"><span id="acsLibraryHeading">Biblioteka PDF projektu</span><button class="acs-library-close" type="button" onclick="acsLibraryClose()" aria-label="Zamknij">✕</button></div>
+      <p class="acs-library-help">Pliki są przechowywane lokalnie w IndexedDB tej przeglądarki. Nie są wysyłane do OpenAI do chwili wysłania pytania z włączonym „Czytaj PDF”. Eksport projektu JSON nie zawiera PDF.</p>
+      <div class="acs-library-actions"><button type="button" onclick="document.getElementById('acsLibraryImportInput').click()">+ Dodaj PDF</button><button type="button" onclick="acsLibraryExportZip()">Eksport PDF (ZIP)</button><input id="acsLibraryImportInput" type="file" accept=".pdf,application/pdf" hidden onchange="acsLibraryImportFile(this)"></div>
+      <div id="acsLibraryStatus" class="acs-library-status" role="status" aria-live="polite"></div>
+      <div id="acsLibraryItems" class="acs-library-items"></div>
+      <button class="acs-library-close-bottom" type="button" onclick="acsLibraryClose()">Zamknij</button>
+    </div>
+  </div>
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>⚙️ Ustawienia ACS — Amlet Core Studio</span>
+        <span style="cursor:pointer; color:var(--text-muted);" onclick="closeSettings()">✕</span>
+      </div>
+      <div class="form-group">
+        <label>Wybierz model OpenAI:</label>
+        <select id="engineSelect">
+                    <option value="gpt-4o">gpt-4o (Standard / Vision)</option>
+          <option value="gpt-4.1">gpt-4.1 (Zaawansowany)</option>
+          <option value="o3-mini">o3-mini (Logika / STEM)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Klucz API (tylko na czas otwartej sesji):</label>
+        <input type="password" id="apiKeyInput" placeholder="sk-proj-... (nie zapisuje się trwale)">
+      </div>
+      <p class="key-privacy-note">Klucz pozostaje tylko w pamięci bieżącej karty (sessionStorage). Nie udostępniaj tego pliku ani klucza osobom trzecim. Po zamknięciu karty może być konieczne ponowne podanie klucza.</p>
+      <button class="btn btn-primary" style="margin-top:6px" onclick="saveSettings()">Zapisz Ustawienia</button>
+    </div>
+  </div>
+
+  <!-- Modal edycji nazwy projektu -->
+  <div class="modal-overlay" id="renameProjectModal">
+    <div class="modal-card" style="width: 380px;">
+      <div class="modal-header">
+        <span>✏️ Zmień nazwę projektu</span>
+        <span style="cursor:pointer; color:var(--text-muted);" onclick="closeRenameModal()">✕</span>
+      </div>
+      <div class="form-group">
+        <label>Nowa nazwa projektu:</label>
+        <input type="text" id="renameProjectInput" placeholder="Wpisz nazwę...">
+      </div>
+      <div style="display: flex; gap: 8px; margin-top: 6px;">
+        <button class="btn btn-secondary btn-grow" onclick="closeRenameModal()">Anuluj</button>
+        <button class="btn btn-primary btn-grow" onclick="confirmRenameProject()">Zapisz</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Skrypt logiki -->
+  <script src="vendor/marked.js"></script>
+  <script src="vendor/jszip.min.js"></script>
+  <script src="app.js"></script>
+  <script src="acs-library.js"></script>
+  <script src="workspace.js"></script>
+  <script src="codex-ui.js"></script>
+  <script src="arduino-ui.js"></script>
+  <script src="arduino-loop.js"></script>
+  <script src="ui-polish.js"></script>
+</body>
+</html>
